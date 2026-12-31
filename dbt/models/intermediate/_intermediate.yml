@@ -10,6 +10,8 @@ models:
 unit_tests:
   - name: solo_se_aislan_los_valores_no_creibles
     model: int_contratos_evaluados
+    overrides:
+      macros: {is_incremental: false}
     given:
       - input: ref('stg_contratos')
         rows:

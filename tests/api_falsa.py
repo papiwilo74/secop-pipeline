@@ -7,10 +7,10 @@ from collections import defaultdict
 
 import httpx
 
-from secop import config
+from secop.fuentes import CONTRATOS, DIVIPOLA, TRM
 from secop.socrata import Socrata
 
-COLUMNAS = [*config.COLUMNAS_CONTRATOS, "nombre_proveedor"]
+COLUMNAS = [columna.split(" as ")[-1] for columna in CONTRATOS.columnas]
 
 
 def contrato(id_contrato: str, fecha: str, **cambios) -> dict:
@@ -70,7 +70,7 @@ class ApiFalsa:
         ruta, q = peticion.url.path, peticion.url.params
         if ruta.startswith("/api/views/"):
             return httpx.Response(200, json={"rowsUpdatedAt": self.version})
-        if config.DATASET_TRM in ruta:
+        if TRM.dataset in ruta:
             filas = [
                 {
                     "valor": "4000",
@@ -79,7 +79,7 @@ class ApiFalsa:
                 }
             ]
             return httpx.Response(200, content=_csv(filas, list(filas[0])))
-        if config.DATASET_DIVIPOLA in ruta:
+        if DIVIPOLA.dataset in ruta:
             filas = [
                 {"cod_dpto": "05", "dpto": "ANTIOQUIA", "cod_mpio": "05001"},
                 {"cod_dpto": "05", "dpto": "ANTIOQUIA", "cod_mpio": "05002"},

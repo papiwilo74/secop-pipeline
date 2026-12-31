@@ -1,3 +1,5 @@
+{{ config(**incremental_por_mes()) }}
+
 -- Aplica las reglas de calidad. Un contrato con valor no creíble no se borra: queda marcado con el
 -- motivo, sale de los totales y se puede consultar en `contratos_en_cuarentena`.
 select
@@ -11,4 +13,5 @@ select
     end as motivo_cuarentena,
     fecha_fin < fecha_inicio as tiene_fechas_invertidas,
     pagado_cop > valor_cop as pagado_supera_valor
-from {{ ref('stg_contratos') }}
+from {{ ref('stg_contratos') }} as nuevos
+where {{ mes_por_procesar('nuevos') }}

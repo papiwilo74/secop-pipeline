@@ -1,6 +1,16 @@
+{{ config(**incremental_por_mes()) }}
+
 -- Tabla de hechos: una fila por contrato firmado con valor creíble.
+with por_procesar as (
+    select *
+    from {{ ref('int_contratos_evaluados') }} as evaluados
+    where motivo_cuarentena is null
+        and {{ mes_por_procesar('evaluados') }}
+)
+
 select
     c.id_contrato,
+    c.mes,
     c.id_proceso,
     c.fecha_firma,
     c.codigo_entidad,
@@ -23,9 +33,8 @@ select
     c.pagado_supera_valor,
     c.actualizado_en,
     c.extraido_en
-from {{ ref('int_contratos_evaluados') }} as c
+from por_procesar as c
 left join {{ ref('stg_trm') }} as t
     on c.fecha_firma between t.vigente_desde and t.vigente_hasta
 left join {{ ref('dim_departamento') }} as d
     on {{ clave_texto('c.departamento') }} = {{ clave_texto('d.departamento') }}
-where c.motivo_cuarentena is null

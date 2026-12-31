@@ -1,6 +1,7 @@
 -- Un registro por contrato: tipos correctos, ausencias como NULL y categorías unificadas.
 select
     id_contrato,
+    mes,
     proceso_de_compra as id_proceso,
 
     codigo_entidad,

@@ -20,23 +20,32 @@ jobs:
   actualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Opcional: con la variable SECOP_BRONCE (s3://bucket/prefijo) y estos secretos, los datos viven
+    # en un bucket S3 o Cloudflare R2. Sin ellos se usa la caché de GitHub Actions.
+    env:
+      SECOP_BRONCE: ${{ vars.SECOP_BRONCE }}
+      AWS_ENDPOINT_URL: ${{ vars.AWS_ENDPOINT_URL || 'https://s3.amazonaws.com' }}
+      AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
     environment:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked --no-dev
+      - run: uv sync --locked --no-dev --extra nube
 
       # Bronce se conserva entre ejecuciones: así solo se descargan los meses que cambiaron.
       - uses: actions/cache@v4
+        if: ${{ !vars.SECOP_BRONCE }}
         with:
           path: data/bronce
           key: bronce-${{ github.run_id }}
           restore-keys: bronce-
 
-      - run: uv run --no-dev dbt parse --project-dir dbt --profiles-dir dbt
-      - run: uv run --no-dev dagster job execute -m secop.definiciones -j todo
+      - run: uv run --no-sync dbt parse --project-dir dbt --profiles-dir dbt
+      - run: uv run --no-sync dagster job execute -m secop.definiciones -j todo
 
       - uses: actions/upload-pages-artifact@v3
         with:

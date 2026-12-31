@@ -1,7 +1,21 @@
+# El destino se elige solo: si bronce está en un bucket (SECOP_BRONCE=s3://...), se usa `nube`.
 secop:
-  target: local
+  target: "{{ 'nube' if env_var('SECOP_BRONCE', '').startswith('s3://') else 'local' }}"
   outputs:
     local:
       type: duckdb
       path: "{{ env_var('SECOP_DATA_DIR', '../data') }}/secop.duckdb"
       threads: 4
+    nube:
+      type: duckdb
+      path: "{{ env_var('SECOP_DATA_DIR', '../data') }}/secop.duckdb"
+      threads: 4
+      extensions: [httpfs]
+      secrets:
+        - type: s3
+          key_id: "{{ env_var('AWS_ACCESS_KEY_ID') }}"
+          secret: "{{ env_var('AWS_SECRET_ACCESS_KEY') }}"
+          region: "{{ env_var('AWS_DEFAULT_REGION', 'us-east-1') }}"
+          endpoint: "{{ env_var('AWS_ENDPOINT_URL', 'https://s3.amazonaws.com').split('://')[1] }}"
+          use_ssl: "{{ env_var('AWS_ENDPOINT_URL', 'https://').startswith('https') | as_bool }}"
+          url_style: path

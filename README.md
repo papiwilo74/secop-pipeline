@@ -8,6 +8,12 @@ Descarga, depura y modela más de **2 millones de contratos del Estado colombian
 
 ![Tablero](docs/tablero.png)
 
+## Qué problema resuelve
+
+El Estado publica sus contratos, pero la tabla original no sirve para responder "¿cuánto se contrató en mi departamento?": tiene 5,8 millones de filas y 95 columnas, errores que multiplican el total por siete, ausencias escritas de varias formas y datos personales mezclados con los públicos.
+
+Este proyecto la convierte cada día en datos confiables y en un tablero que cualquiera puede consultar: periodistas, veedurías, proveedores que buscan qué entidades compran, o ciudadanos.
+
 ## Qué encontré en los datos
 
 - **17 contratos multiplicaban el total por siete.** Sumar la columna de valor sin revisar da 2.352 billones de pesos; depurada, 326 billones. Uno de los errores es exactamente el cuadrado del valor pagado (24.024.000²) y otro es mil veces lo pagado.
@@ -23,7 +29,7 @@ flowchart LR
     A[SECOP II<br>datos.gov.co] --> B
     T[TRM] --> B
     D[DIVIPOLA<br>DANE] --> B
-    B[(Bronce<br>Parquet por mes)] --> P[(Plata<br>limpieza y reglas)]
+    B[(Bronce<br>Parquet por mes<br>disco o S3)] --> P[(Plata<br>limpieza y reglas)]
     P --> O[(Oro<br>modelo estrella)]
     P --> Q[(Cuarentena)]
     O --> W[Tablero estático]
@@ -33,10 +39,10 @@ flowchart LR
 | Capa | Herramienta | Qué hace |
 |---|---|---|
 | Ingesta | Python, httpx | Descarga paginada, en paralelo y con reintentos |
-| Almacenamiento | Parquet, DuckDB | 2 millones de contratos en 88 MB |
-| Transformación | dbt | 13 modelos, 37 pruebas de datos y 1 prueba unitaria |
+| Almacenamiento | Parquet en disco o en S3 | 2 millones de contratos en 88 MB, un archivo por mes |
+| Transformación | dbt, DuckDB | 13 modelos, 37 pruebas de datos y 1 prueba unitaria |
 | Orquestación | Dagster | Dependencias, programación diaria y resultados de las pruebas |
-| Automatización | GitHub Actions | CI en cada cambio y publicación diaria del tablero |
+| Publicación | GitHub Actions y Pages | CI en cada cambio y tablero actualizado cada día |
 
 ### Modelo de datos
 
@@ -52,7 +58,21 @@ flowchart LR
 
 **Escrituras atómicas.** Cada mes se descarga aparte, se compara con el conteo de la fuente y solo entonces reemplaza al anterior. Si algo falla, los datos previos siguen intactos y la siguiente ejecución retoma donde quedó.
 
-**DuckDB y no Spark.** Los datos caben en un portátil y todas las transformaciones tardan unos 15 segundos. Un clúster agregaría costo y complejidad sin resolver nada.
+**Sin servidor ni base de datos encendida.** Los datos cambian una vez al día, así que el tablero es un archivo estático generado por el pipeline. No hay nada que pagar, que se caiga o que tarde en despertar.
+
+## Cómo escala
+
+Cada pieza se puede cambiar sin tocar las demás.
+
+| Cuando... | Qué se hace | Estado |
+|---|---|---|
+| Crece la historia | Nada: se descargan y transforman solo los meses que cambiaron. Sin novedades, la transformación baja de 17 a 4 segundos | Listo |
+| Un disco no basta o varios equipos usan los datos | `SECOP_BRONCE=s3://bucket/prefijo` guarda bronce en S3, Cloudflare R2 o compatible | Listo, probado con un S3 simulado |
+| Hace falta otra tabla de datos.gov.co | Declararla en [fuentes.py](src/secop/fuentes.py): hereda descarga incremental, controles y su nodo en Dagster | Listo |
+| DuckDB se queda corto o muchas personas consultan a la vez | Cambiar el destino de dbt a MotherDuck, BigQuery o Snowflake, y adaptar el SQL propio de DuckDB | Siguiente paso |
+| Los datos deben llegar en minutos | Haría falta otra fuente: datos.gov.co publica una vez al día | No aplica |
+
+Spark o Kafka no aportarían nada con este volumen: todo cabe en un portátil.
 
 ## Cómo ejecutarlo
 
@@ -72,23 +92,29 @@ Para ver el grafo y las pruebas en la interfaz de Dagster:
 uv run dagster dev
 ```
 
-Para ejecutar las pruebas, que no usan internet:
+Para ejecutar las pruebas:
 
 ```bash
 uv run pytest
 ```
 
+Con `-m "not nube"` no usan internet. La prueba del bucket descarga la primera vez una extensión de DuckDB.
+
 | Variable | Por defecto | Para qué |
 |---|---|---|
 | `SECOP_MES_INICIAL` | `2025-01` | Primer mes de firma que se carga |
 | `SECOP_DATA_DIR` | `data/` | Carpeta de datos |
+| `SECOP_BRONCE` | `data/bronce` | Dónde se guardan los datos originales; admite `s3://bucket/prefijo` |
+
+Para usar un bucket, instala el extra con `uv sync --extra nube` y define `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. Si no es de Amazon, define también `AWS_ENDPOINT_URL`.
 
 ## Limitaciones
 
 - Solo incluye SECOP II. Los contratos de SECOP I y de la Tienda Virtual están en otros datasets.
 - No incluye los contratos sin fecha de firma (unos 65.000 en toda la fuente), que casi siempre están en aprobación o a la espera del proveedor.
 - Las reglas de cuarentena detectan errores evidentes. Un cero de más en un contrato mediano puede pasar inadvertido.
-- La huella no detecta un cambio que no altere el conteo, los valores ni la última fecha del mes. Para esos casos, el activo `contratos` admite la opción `completa`.
+- La huella no detecta un cambio que no altere el conteo, los valores ni la última fecha del mes. Para esos casos, los activos `contratos` y `modelos_dbt` admiten la opción `completa`.
+- Si se modifica la lógica de un modelo incremental, hay que rehacerlo una vez con `dbt build --full-refresh`.
 - El departamento es el de la entidad que contrata, no el lugar de ejecución.
 
 ## Fuentes
