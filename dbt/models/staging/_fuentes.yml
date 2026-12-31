@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: bronce
+    description: Copia fiel de datos.gov.co en Parquet, sin tipos ni limpieza.
+    tables:
+      - name: contratos
+        description: SECOP II - Contratos Electrónicos (jbjy-vk9h), un archivo por mes de firma.
+        config:
+          external_location: "read_parquet('{{ env_var('SECOP_DATA_DIR', '../data') }}/bronce/contratos/*/*.parquet', hive_partitioning = true, hive_types_autocast = false)"
+          meta: {dagster: {asset_key: [bronce, contratos]}}
+      - name: trm
+        description: Tasa de cambio representativa del mercado (32sa-8pi3).
+        config:
+          external_location: "read_parquet('{{ env_var('SECOP_DATA_DIR', '../data') }}/bronce/trm/trm.parquet')"
+          meta: {dagster: {asset_key: [bronce, trm]}}
+      - name: divipola
+        description: Códigos oficiales de departamentos y municipios del DANE (gdxc-w37w).
+        config:
+          external_location: "read_parquet('{{ env_var('SECOP_DATA_DIR', '../data') }}/bronce/divipola/divipola.parquet')"
+          meta: {dagster: {asset_key: [bronce, divipola]}}

@@ -1,0 +1,7 @@
+secop:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('SECOP_DATA_DIR', '../data') }}/secop.duckdb"
+      threads: 4

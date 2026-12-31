@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contratación pública de Colombia</title>
+<meta name="description" content="Más de dos millones de contratos de SECOP II, depurados y actualizados por un pipeline de datos.">
+<style>
+:root {
+  color-scheme: light;
+  --plano: #f9f9f9; --superficie: #fff; --tinta: #191919; --tinta-2: #666; --rejilla: #e7e7e7;
+  --eje: #c2c2c2; --borde: rgba(11,11,11,.1); --serie-1: #257de0; --serie-2: #f47230; --franja: rgba(11,11,11,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --plano: #0b0b0b; --superficie: #191919; --tinta: #efefef; --tinta-2: #9c9c9c; --rejilla: #303030;
+    --eje: #474747; --borde: rgba(255,255,255,.1); --serie-1: #338ced; --serie-2: #e76624; --franja: rgba(255,255,255,.07);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plano); color: var(--tinta); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 40px 20px 64px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 18px; line-height: 1.3; margin: 0 0 4px; }
+p { margin: 0; }
+.nota { color: var(--tinta-2); font-size: 14px; max-width: 72ch; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 20px; }
+.filtros label { display: grid; gap: 4px; font-size: 13px; color: var(--tinta-2); }
+select { font: inherit; font-size: 15px; color: var(--tinta); background: var(--superficie); border: 1px solid var(--eje); border-radius: 8px; padding: 8px 10px; min-width: 150px; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 2px; }
+.cifras { display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: end; margin-bottom: 28px; }
+.cifras dt { font-size: 14px; color: var(--tinta-2); }
+.cifras dd { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.cifras .principal dd { font-size: clamp(38px, 11vw, 52px); line-height: 1.05; }
+.panel { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; margin-bottom: 16px; min-width: 0; }
+.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--tinta-2); }
+.leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.grafico { margin-top: 12px; }
+svg { display: block; width: 100%; }
+svg text { fill: var(--tinta-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg .valor { fill: var(--tinta); }
+.barra:hover .marca, .barra:focus .marca { filter: brightness(1.12); }
+.barra:focus { outline: none; }
+.barra:focus-visible .zona { stroke: var(--serie-1); stroke-width: 2; }
+.zona { fill: transparent; }
+details { margin-top: 12px; font-size: 14px; }
+summary { cursor: pointer; color: var(--tinta-2); width: fit-content; }
+.tabla { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--rejilla); vertical-align: top; }
+th { color: var(--tinta-2); font-weight: 500; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#globo { position: fixed; z-index: 2; pointer-events: none; background: var(--superficie); border: 1px solid var(--eje); border-radius: 8px; padding: 8px 12px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 280px; }
+#globo b { font-size: 14px; }
+#globo div { color: var(--tinta-2); }
+#globo i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 6px; }
+footer { margin-top: 28px; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>¿Cómo contrata el Estado colombiano?</h1>
+  <p class="nota" id="intro"></p>
+
+  <div class="filtros">
+    <label>Año de firma <select id="anio"></select></label>
+    <label>Departamento de la entidad <select id="departamento"></select></label>
+  </div>
+
+  <dl class="cifras" id="cifras" aria-live="polite"></dl>
+
+  <section class="panel">
+    <h2>Contratos firmados por mes</h2>
+    <p class="nota" id="nota-meses"></p>
+    <ul class="leyenda">
+      <li><i style="background:var(--serie-1)"></i>Contratación directa</li>
+      <li><i style="background:var(--serie-2)"></i>Otras modalidades</li>
+    </ul>
+    <div class="grafico" id="meses"></div>
+    <details><summary>Ver como tabla</summary><div class="tabla" id="tabla-meses"></div></details>
+  </section>
+
+  <div class="dos">
+    <section class="panel">
+      <h2>Entidades que más contratan</h2>
+      <p class="nota">Valor firmado, en miles de millones de pesos.</p>
+      <div class="grafico" id="entidades"></div>
+    </section>
+    <section class="panel">
+      <h2 id="titulo-lateral"></h2>
+      <p class="nota">Valor firmado, en miles de millones de pesos.</p>
+      <div class="grafico" id="lateral"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2 id="titulo-calidad"></h2>
+    <p class="nota" id="nota-calidad"></p>
+    <div class="tabla" id="cuarentena"></div>
+  </section>
+
+  <footer class="nota" id="pie"></footer>
+</main>
+<div id="globo" hidden></div>
+
+<script src="datos.js"></script>
+<script>
+const TODO = "Todo el país";
+const { mensual, entidades, calidad, cuarentena } = window.DATOS;
+const $ = (id) => document.getElementById(id);
+const entero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
+const decimal = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
+const nombreMes = (iso, estilo) =>
+  new Date(iso + "T12:00:00").toLocaleDateString("es-CO", { month: estilo, year: "numeric" });
+const billones = (v) => decimal.format(v / 1e12);
+const milesDeMillones = (v) => (v < 1e10 ? decimal : entero).format(v / 1e9);
+const suma = (filas, campo) => filas.reduce((t, f) => t + f[campo], 0);
+
+function agrupar(filas, clave, campo) {
+  const grupos = new Map();
+  for (const f of filas) grupos.set(f[clave], (grupos.get(f[clave]) ?? 0) + f[campo]);
+  return [...grupos].map(([nombre, valor]) => ({ nombre, valor }));
+}
+
+function nodo(etiqueta, atributos = {}, texto) {
+  const svg = ["svg", "g", "rect", "line", "path", "text"].includes(etiqueta);
+  const n = svg ? document.createElementNS("http://www.w3.org/2000/svg", etiqueta) : document.createElement(etiqueta);
+  for (const [k, v] of Object.entries(atributos)) n.setAttribute(k, v);
+  if (texto !== undefined) n.textContent = texto;
+  return n;
+}
+
+/* Globo de detalle: funciona igual con ratón y con teclado. */
+function conDetalle(elemento, titulo, filas) {
+  const mostrar = (x, y) => {
+    const globo = $("globo");
+    globo.replaceChildren(nodo("div", {}, titulo));
+    for (const [valor, nombre, color] of filas) {
+      const linea = nodo("div");
+      if (color) linea.append(nodo("i", { style: `background:${color}` }));
+      linea.append(nodo("b", { style: "color:var(--tinta)" }, valor), ` ${nombre}`);
+      globo.append(linea);
+    }
+    globo.hidden = false;
+    const { width, height } = globo.getBoundingClientRect();
+    globo.style.left = `${Math.max(8, Math.min(x + 14, innerWidth - width - 8))}px`;
+    globo.style.top = `${y - height - 12 < 8 ? y + 16 : y - height - 12}px`;
+  };
+  const ocultar = () => { $("globo").hidden = true; };
+  elemento.setAttribute("tabindex", "0");
+  elemento.setAttribute("role", "img");
+  elemento.setAttribute("aria-label", `${titulo}: ${filas.map(([v, n]) => `${v} ${n}`).join(", ")}`);
+  elemento.addEventListener("pointermove", (e) => mostrar(e.clientX, e.clientY));
+  elemento.addEventListener("pointerleave", ocultar);
+  elemento.addEventListener("focus", () => {
+    const r = elemento.getBoundingClientRect();
+    mostrar(r.left + r.width / 2, r.top + 8);
+  });
+  elemento.addEventListener("blur", ocultar);
+}
+
+const columna = (x, y, ancho, alto, radio) => {
+  const r = Math.min(radio, alto, ancho / 2);
+  return `M${x},${y + alto}V${y + r}Q${x},${y} ${x + r},${y}H${x + ancho - r}Q${x + ancho},${y} ${x + ancho},${y + r}V${y + alto}Z`;
+};
+
+function dibujarMeses(filas, meses) {
+  const caja = $("meses");
+  const W = Math.max(300, caja.clientWidth), H = 280;
+  const m = { arriba: 24, derecha: 4, abajo: 26, izquierda: 48 };
+  const alto = H - m.arriba - m.abajo;
+  const datos = meses.map((mes) => {
+    const del = filas.filter((f) => f.mes === mes);
+    const directa = suma(del.filter((f) => f.forma === "Directa"), "contratos");
+    return { mes, directa, otras: suma(del, "contratos") - directa };
+  });
+  const maximo = Math.max(1, ...datos.map((d) => d.directa + d.otras));
+  const base = 10 ** Math.floor(Math.log10(maximo));
+  const paso = [0.2, 0.5, 1, 2, 5].map((k) => k * base).find((p) => p >= 1 && maximo / p <= 5) ?? base;
+  const tope = Math.max(maximo, Math.ceil(maximo / paso) * paso);
+  const y = (v) => m.arriba + alto * (1 - v / tope);
+  const banda = (W - m.izquierda - m.derecha) / datos.length;
+  const ancho = Math.min(24, banda * 0.7);
+  const svg = nodo("svg", { viewBox: `0 0 ${W} ${H}`, height: H });
+
+  const feb = datos.findIndex((d) => d.mes === "2026-02-01");
+  if (feb >= 0) {
+    const x = m.izquierda + feb * banda;
+    svg.append(nodo("rect", { x, y: m.arriba - 18, width: banda * 4.7, height: alto + 18, fill: "var(--franja)" }));
+    svg.append(nodo("text", { x: x + 6, y: m.arriba - 4 }, banda * 4.7 > 110 ? "Ley de Garantías" : "Garantías"));
+  }
+  for (let v = 0; v <= tope; v += paso) {
+    svg.append(nodo("line", { x1: m.izquierda, x2: W - m.derecha, y1: y(v), y2: y(v), stroke: v ? "var(--rejilla)" : "var(--eje)" }));
+    const texto = tope >= 10000 && v ? `${entero.format(v / 1000)} mil` : entero.format(v);
+    svg.append(nodo("text", { x: m.izquierda - 8, y: y(v) + 4, "text-anchor": "end" }, texto));
+  }
+  const cada = Math.ceil(64 / banda);
+  datos.forEach((d, i) => {
+    const x = m.izquierda + i * banda + (banda - ancho) / 2;
+    const g = nodo("g", { class: "barra" });
+    const hOtras = alto * d.otras / tope, hDirecta = alto * d.directa / tope;
+    const separacion = hOtras > 3 && hDirecta > 3 ? 2 : 0;
+    if (hOtras > 0) g.append(nodo("path", { class: "marca", fill: "var(--serie-2)", d: columna(x, y(d.otras), ancho, hOtras, hDirecta > 0 ? 0 : 4) }));
+    if (hDirecta > separacion) g.append(nodo("path", { class: "marca", fill: "var(--serie-1)", d: columna(x, y(d.otras + d.directa), ancho, hDirecta - separacion, 4) }));
+    g.append(nodo("rect", { class: "zona", x: m.izquierda + i * banda, y: m.arriba, width: banda, height: alto }));
+    conDetalle(g, nombreMes(d.mes, "long"), [
+      [entero.format(d.directa), "por contratación directa", "var(--serie-1)"],
+      [entero.format(d.otras), "por otras modalidades", "var(--serie-2)"],
+    ]);
+    svg.append(g);
+    if (i % cada === 0) {
+      svg.append(nodo("text", { x: x + ancho / 2, y: H - 6, "text-anchor": i === 0 ? "start" : "middle", ...(i === 0 && { x }) },
+        new Date(d.mes + "T12:00:00").toLocaleDateString("es-CO", { month: "short" }).replace(".", "") + " " + d.mes.slice(2, 4)));
+    }
+  });
+  caja.replaceChildren(svg);
+  tabla($("tabla-meses"), ["Mes", "Directa", "Otras modalidades"],
+    datos.map((d) => [nombreMes(d.mes, "long"), entero.format(d.directa), entero.format(d.otras)]), [1, 2]);
+}
+
+function dibujarBarras(caja, datos) {
+  const W = Math.max(260, caja.clientWidth), fila = 44, maximo = Math.max(1, ...datos.map((d) => d.valor));
+  const svg = nodo("svg", { viewBox: `0 0 ${W} ${datos.length * fila}`, height: datos.length * fila });
+  const caben = Math.floor((W - 8) / 7);
+  datos.forEach((d, i) => {
+    const y = i * fila, largo = Math.max(2, (W - 70) * d.valor / maximo), r = Math.min(4, largo / 2);
+    const g = nodo("g", { class: "barra" });
+    g.append(
+      nodo("text", { x: 0, y: y + 14 }, d.nombre.length > caben ? d.nombre.slice(0, caben - 1).trimEnd() + "…" : d.nombre),
+      nodo("path", { class: "marca", fill: "var(--serie-1)", d: `M0,${y + 20}H${largo - r}Q${largo},${y + 20} ${largo},${y + 20 + r}V${y + 34 - r}Q${largo},${y + 34} ${largo - r},${y + 34}H0Z` }),
+      nodo("text", { class: "valor", x: largo + 6, y: y + 31 }, milesDeMillones(d.valor)),
+      nodo("rect", { class: "zona", x: 0, y, width: W, height: fila }),
+    );
+    const detalle = [[`$${milesDeMillones(d.valor)}`, "miles de millones"]];
+    if (d.contratos) detalle.push([entero.format(d.contratos), "contratos"]);
+    conDetalle(g, d.nombre, detalle);
+    svg.append(g);
+  });
+  caja.replaceChildren(svg);
+}
+
+function tabla(caja, encabezados, filas, numericas = []) {
+  const t = nodo("table"), cabeza = nodo("tr"), cuerpo = nodo("tbody");
+  const clase = (i) => (numericas.includes(i) ? { class: "num" } : {});
+  encabezados.forEach((e, i) => cabeza.append(nodo("th", { scope: "col", ...clase(i) }, e)));
+  for (const f of filas) {
+    const tr = nodo("tr");
+    f.forEach((celda, i) => tr.append(nodo("td", clase(i), celda)));
+    cuerpo.append(tr);
+  }
+  const thead = nodo("thead");
+  thead.append(cabeza);
+  t.append(thead, cuerpo);
+  caja.replaceChildren(t);
+}
+
+function actualizar() {
+  const anio = Number($("anio").value), departamento = $("departamento").value;
+  const delAnio = mensual.filter((f) => !anio || f.mes.startsWith(anio));
+  const filas = delAnio.filter((f) => departamento === TODO || f.departamento === departamento);
+  const contratos = suma(filas, "contratos");
+  const directa = suma(filas.filter((f) => f.forma === "Directa"), "contratos");
+  const valor = suma(filas, "valor_cop");
+
+  $("cifras").replaceChildren(...[
+    ["Valor firmado", valor >= 1e12 ? `$${billones(valor)} billones` : `$${milesDeMillones(valor)} mil millones`],
+    ["En dólares, a la tasa del día de firma", `US$${entero.format(suma(filas, "valor_usd") / 1e6)} millones`],
+    ["Contratos", entero.format(contratos)],
+    ["Por contratación directa", contratos ? `${entero.format(100 * directa / contratos)} %` : "–"],
+  ].map(([nombre, cifra], i) => {
+    const div = nodo("div", i ? {} : { class: "principal" });
+    div.append(nodo("dt", {}, nombre), nodo("dd", {}, cifra));
+    return div;
+  }));
+
+  $("nota-meses").textContent = anio === 2025 ? "" :
+    "La franja marca la Ley de Garantías (31 de enero a 21 de junio de 2026), que restringe la contratación directa antes de las elecciones presidenciales.";
+  dibujarMeses(filas, [...new Set(delAnio.map((f) => f.mes))].sort());
+  dibujarBarras($("entidades"), entidades
+    .filter((e) => e.anio === anio && e.departamento === departamento)
+    .map((e) => ({ nombre: e.entidad ?? "Sin nombre", valor: e.valor_cop, contratos: e.contratos })));
+
+  const nacional = departamento === TODO;
+  $("titulo-lateral").textContent = nacional ? "Departamentos donde están las entidades" : `Cómo se contrata en ${departamento}`;
+  dibujarBarras($("lateral"), agrupar(filas, nacional ? "departamento" : "forma", "valor_cop")
+    .sort((a, b) => b.valor - a.valor).slice(0, 10));
+}
+
+const anios = [...new Set(mensual.map((f) => f.mes.slice(0, 4)))].sort();
+$("anio").append(new Option("Todos", 0), ...anios.map((a) => new Option(a, a)));
+$("departamento").append(...[TODO, ...new Set(mensual.map((f) => f.departamento))]
+  .sort((a, b) => (b === TODO) - (a === TODO) || a.localeCompare(b, "es")).map((d) => new Option(d, d)));
+
+const fecha = (iso) => new Date(iso.slice(0, 10) + "T12:00:00").toLocaleDateString("es-CO", { dateStyle: "long" });
+$("intro").textContent = `${entero.format(calidad.contratos)} contratos electrónicos de SECOP II firmados desde ` +
+  `${nombreMes(mensual.map((f) => f.mes).sort()[0], "long")}, descargados y depurados por un pipeline automático. Última firma: ${fecha(calidad.ultima_firma)}.`;
+const exceso = 100 * (1 - calidad.valor_depurado / calidad.valor_sin_depurar);
+$("titulo-calidad").textContent = `${entero.format(calidad.en_cuarentena)} contratos con valores no creíbles eran el ${entero.format(exceso)} % del total`;
+$("nota-calidad").textContent = `Sin depurar, la suma daría $${entero.format(calidad.valor_sin_depurar / 1e12)} billones en lugar de ` +
+  `$${entero.format(calidad.valor_depurado / 1e12)} billones. Estos contratos no se borran: quedan aparte, con el motivo, y no cuentan en las cifras de arriba. Se muestran los de mayor valor.`;
+tabla($("cuarentena"), ["Entidad", "Motivo", "Valor registrado (miles de millones)", "Contrato"],
+  cuarentena.map((c) => [c.entidad, c.motivo_cuarentena, c.valor_cop == null ? "–" : milesDeMillones(c.valor_cop), c.id_contrato]), [2]);
+const fuente = nodo("a", { href: "https://www.datos.gov.co/d/jbjy-vk9h" }, "SECOP II, datos.gov.co");
+$("pie").append("Fuente: ", fuente, " (CC BY-SA 4.0). El departamento es el de la entidad que contrata, no el lugar donde se ejecuta el contrato. Un valor firmado no es un valor pagado.");
+
+$("anio").addEventListener("change", actualizar);
+$("departamento").addEventListener("change", actualizar);
+let espera;
+addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(actualizar, 120); });
+actualizar();
+</script>
+</body>
+</html>

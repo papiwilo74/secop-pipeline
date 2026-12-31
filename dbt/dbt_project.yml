@@ -1,0 +1,34 @@
+name: secop
+version: "1.0.0"
+config-version: 2
+profile: secop
+
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Ningún contrato real de SECOP II se acerca a 10 billones de pesos (10^13).
+  valor_maximo_creible: 10000000000000
+  # El tope legal de la mínima cuantía ronda los 175 millones; se deja un margen amplio para
+  # marcar solo lo imposible, no lo discutible.
+  tope_minima_cuantia: 1000000000
+
+models:
+  secop:
+    staging:
+      +materialized: view
+      +schema: plata
+    intermediate:
+      +materialized: table
+      +schema: plata
+    marts:
+      +materialized: table
+      +schema: oro
+    tablero:
+      +materialized: table
+      +schema: oro
+

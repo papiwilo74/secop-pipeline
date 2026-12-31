@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: fct_contratos
+    description: Una fila por contrato firmado con valor creíble.
+    columns:
+      - name: id_contrato
+        data_tests: [unique, not_null]
+      - name: fecha_firma
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_fecha'), field: fecha}}
+      - name: codigo_entidad
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_entidad'), field: codigo_entidad}}
+      - name: codigo_proveedor
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_proveedor'), field: codigo_proveedor}}
+      - name: codigo_departamento
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_departamento'), field: codigo_dane}}
+      - name: cop_por_usd
+        description: TRM vigente el día de la firma.
+        data_tests: [not_null]
+      - name: valor_cop
+        data_tests: [not_null]
+
+  - name: dim_entidad
+    description: Entidades del Estado que compran.
+    columns:
+      - name: codigo_entidad
+        data_tests: [unique, not_null]
+
+  - name: dim_proveedor
+    description: Proveedores. Sin nombre ni documento de personas naturales.
+    columns:
+      - name: codigo_proveedor
+        data_tests: [unique, not_null]
+
+  - name: dim_departamento
+    columns:
+      - name: codigo_dane
+        data_tests: [unique, not_null]
+      - name: departamento
+        data_tests: [unique, not_null]
+
+  - name: dim_fecha
+    columns:
+      - name: fecha
+        data_tests: [unique, not_null]
+
+  - name: contratos_en_cuarentena
+    description: Contratos excluidos de los totales, con el motivo.
+    columns:
+      - name: id_contrato
+        data_tests: [unique, not_null]
+      - name: motivo_cuarentena
+        data_tests: [not_null]

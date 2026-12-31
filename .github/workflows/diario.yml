@@ -1,0 +1,45 @@
+name: Actualización diaria
+
+# Ejecuta el pipeline completo y publica el tablero en GitHub Pages.
+# Requiere activar Settings > Pages > Source: GitHub Actions.
+on:
+  schedule:
+    - cron: "0 11 * * *" # 6:00 a. m. en Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: diario
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --no-dev
+
+      # Bronce se conserva entre ejecuciones: así solo se descargan los meses que cambiaron.
+      - uses: actions/cache@v4
+        with:
+          path: data/bronce
+          key: bronce-${{ github.run_id }}
+          restore-keys: bronce-
+
+      - run: uv run --no-dev dbt parse --project-dir dbt --profiles-dir dbt
+      - run: uv run --no-dev dagster job execute -m secop.definiciones -j todo
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: tablero
+      - id: publicar
+        uses: actions/deploy-pages@v4

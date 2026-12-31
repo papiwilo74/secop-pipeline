@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: int_contratos_evaluados
+    description: Todos los contratos con el resultado de las reglas de calidad.
+    columns:
+      - name: id_contrato
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: solo_se_aislan_los_valores_no_creibles
+    model: int_contratos_evaluados
+    given:
+      - input: ref('stg_contratos')
+        rows:
+          - {id_contrato: normal, modalidad: Contratación directa, valor_cop: 50000000}
+          - {id_contrato: grande_pero_real, modalidad: Licitación pública, valor_cop: 4205027751839}
+          - {id_contrato: digitacion, modalidad: Contratación directa, valor_cop: 577152576000000}
+          - {id_contrato: minima_imposible, modalidad: Mínima cuantía, valor_cop: 2000000000}
+          - {id_contrato: ilegible, modalidad: Mínima cuantía, valor_cop: null}
+          - {id_contrato: negativo, modalidad: Mínima cuantía, valor_cop: -1}
+    expect:
+      rows:
+        - {id_contrato: normal, motivo_cuarentena: null}
+        - {id_contrato: grande_pero_real, motivo_cuarentena: null}
+        - {id_contrato: digitacion, motivo_cuarentena: valor superior al máximo creíble}
+        - {id_contrato: minima_imposible, motivo_cuarentena: mínima cuantía muy por encima del tope legal}
+        - {id_contrato: ilegible, motivo_cuarentena: valor ilegible}
+        - {id_contrato: negativo, motivo_cuarentena: valor negativo}

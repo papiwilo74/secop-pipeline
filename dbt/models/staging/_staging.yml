@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_contratos
+    description: Contratos con tipos correctos, ausencias como NULL y sin datos personales.
+    columns:
+      - name: id_contrato
+        data_tests: [unique, not_null]
+      - name: fecha_firma
+        data_tests: [not_null]
+  - name: stg_trm
+    description: TRM por intervalo de vigencia.
+    columns:
+      - name: vigente_desde
+        data_tests: [unique, not_null]
+      - name: cop_por_usd
+        data_tests: [not_null]
+  - name: stg_departamentos
+    description: Departamentos del DANE con el nombre que usa SECOP.
+    columns:
+      - name: codigo_dane
+        data_tests: [unique, not_null]
